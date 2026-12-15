@@ -1,35 +1,53 @@
-<?php // Week 2: course cards are generated from a PHP array. ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dada Learns</title>
-  <link rel="stylesheet" href="index.css">
-</head>
-<body>
+<?php
+// Week 4: course cards now come from the database (search, filter, pagination).
+require __DIR__ . '/connect.php';
+require __DIR__ . '/function.php';
 
-  <header>
-    <h1>Messi</h1>
-    <p>peace is pace.</p>
-  </header>
+$search = trim($_GET['q'] ?? '');
+$filter = trim($_GET['filter'] ?? '');
+$page = max(1, (int) ($_GET['page'] ?? 1));
+$perPage = 10;
 
-  <nav>
-    <ul>
-      <li><a href="#home">Home</a></li>
-      <li><a href="#courses">Courses</a></li>
-      <li><a href="#tutorials">Tutorials</a></li>
-      <li><a href="#resources">Resources</a></li>
-      <li><a href="#contact">Contact</a></li>
-    </ul>
-  </nav>
+$where = [];
+$params = [];
+if ($search !== '') {
+    $where[] = 'm.CourseTitle LIKE :search';
+    $params['search'] = '%' . $search . '%';
+}
+if ($filter !== '') {
+    $where[] = 'm.CourseCategory = :filter';
+    $params['filter'] = $filter;
+}
 
-  <hr>
+$whereSql = $where ? ' WHERE ' . implode(' AND ', $where) : '';
+$fromSql = ' FROM courses m';
 
+$count = $pdo->prepare('SELECT COUNT(*)' . $fromSql . $whereSql);
+$count->execute($params);
+$totalRecords = (int) $count->fetchColumn();
+$totalPages = max(1, (int) ceil($totalRecords / $perPage));
+$page = min($page, $totalPages);
+$offset = ($page - 1) * $perPage;
+
+$sql = 'SELECT m.CourseID, m.CourseTitle, m.CourseDescription, m.CourseCategory, m.CourseImage'
+     . $fromSql . $whereSql
+     . ' ORDER BY m.CourseID DESC LIMIT :limit OFFSET :offset';
+$stmt = $pdo->prepare($sql);
+foreach ($params as $key => $value) {
+    $stmt->bindValue(':' . $key, $value);
+}
+$stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+$stmt->execute();
+$rows = $stmt->fetchAll();
+
+$pageTitle = 'Dada Learns';
+require __DIR__ . '/header.php';
+?>
 
   <main>
     <section id="home">
-          <h2>Welcome to Messi's platform</h2>
+      <h2>Welcome to Messi's platform</h2>
       <p>Messi's platform is a platform that teaches everyone everything.</p>
 
       <figure>
@@ -38,50 +56,79 @@
       </figure>
     </section>
 
-    <?php
-    $courses = [
-      [
-        "title" => "HTML Basics",
-        "description" => "Learn how to build web pages.",
-        "image" => "images/html.png",
-        "alt" => "HTML code displayed on a screen",
-        "category" => "Web Development"
-      ],
-      [
-        "title" => "Introduction to CSS",
-        "description" => "Add colors, fonts, and layouts.",
-        "image" => "images/css.png",
-        "alt" => "CSS styling code displayed on a screen",
-        "category" => "Web Design"
-      ],
-     
-    ];
-    ?>
-
     <section id="courses">
       <h2>Popular Courses</h2>
 
-      <?php foreach ($courses as $course): ?>
-        <article>
-          <img
-            src="<?= htmlspecialchars($course['image']) ?>"
-            alt="<?= htmlspecialchars($course['alt']) ?>"
-          >
-          <h3><?= htmlspecialchars($course['title']) ?></h3>
-          <p><?= htmlspecialchars($course['description']) ?></p>
-          <span><?= htmlspecialchars($course['category']) ?></span>
-        </article>
-      <?php endforeach; ?>
+      <form method="get" action="index.php#courses" class="search-form">
+        <input type="search" name="q" placeholder="Search courses"
+               value="<?= htmlspecialchars($search) ?>">
+
+        <select name="filter">
+          <option value="">All categories</option>
+          <?php foreach (courseCategories() as $option): ?>
+            <option value="<?= htmlspecialchars($option) ?>"
+              <?= $filter === $option ? 'selected' : '' ?>>
+              <?= htmlspecialchars($option) ?>
+            </option>
+          <?php endforeach; ?>
+        </select>
+
+        <button type="submit">Search</button>
+        <a href="index.php#courses">Reset</a>
+      </form>
+
+      <div class="course-grid">
+        <?php if (!$rows): ?>
+          <p>No records found.</p>
+        <?php endif; ?>
+
+        <?php foreach ($rows as $row): ?>
+          <article class="card">
+            <?php if (!empty($row['CourseImage'])): ?>
+              <img src="uploads/<?= rawurlencode($row['CourseImage']) ?>"
+                   alt="<?= htmlspecialchars($row['CourseTitle']) ?>">
+            <?php endif; ?>
+            <h3><?= htmlspecialchars($row['CourseTitle']) ?></h3>
+            <p><?= htmlspecialchars($row['CourseDescription'] ?? '') ?></p>
+            <?php if (!empty($row['CourseCategory'])): ?>
+              <span class="tag"><?= htmlspecialchars($row['CourseCategory']) ?></span>
+            <?php endif; ?>
+            <div class="card-actions">
+              <a href="edit.php?id=<?= (int) $row['CourseID'] ?>">Edit</a>
+              <a href="delete.php?id=<?= (int) $row['CourseID'] ?>">Delete</a>
+            </div>
+          </article>
+        <?php endforeach; ?>
+      </div>
+
+      <?php if ($totalPages > 1): ?>
+        <div class="pagination">
+          <?php
+          for ($i = 1; $i <= $totalPages; $i++) {
+              $linkParams = ['page' => $i];
+              if ($search !== '') {
+                  $linkParams['q'] = $search;
+              }
+              if ($filter !== '') {
+                  $linkParams['filter'] = $filter;
+              }
+              $url = 'index.php?' . http_build_query($linkParams) . '#courses';
+              $class = $i === $page ? ' class="current"' : '';
+              echo '<a href="' . htmlspecialchars($url) . '"' . $class . '>' . $i . '</a> ';
+          }
+          ?>
+        </div>
+      <?php endif; ?>
     </section>
+
     <video width="500" height="300" controls>
-            <source src="tree.mp4" type="video/mp4">
-        </video>
-        
+      <source src="tree.mp4" type="video/mp4">
+    </video>
 
     <section id="tutorials">
       <audio controls>
-                <source src="Redbone- Come And Get Your Love (1974).mp3" type="audio/mpeg">
-        </audio>
+        <source src="Redbone-_Come_And_Get_Your_Love_1974.mp3" type="audio/mpeg">
+      </audio>
       <h2>Latest Tutorials</h2>
 
       <article>
@@ -126,15 +173,7 @@
 
   <section id="contact">
     <h2>Contact Us</h2>
-    <p>Email: <a href="jenish@learingplatform.org">hello@learnhub.example</a></p>
+    <p>Email: <a href="mailto:hello@learnhub.example">hello@learnhub.example</a></p>
   </section>
 
-  <hr>
-
-  <footer>
-    <p>&copy; 2026 Jenish. All rights reserved.</p>
-    <p><a href="#">Privacy Policy</a> | <a href="#">Terms of Use</a></p>
-  </footer>
-
-</body>
-</html>
+<?php require __DIR__ . '/footer.php'; ?>
