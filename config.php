@@ -8,7 +8,7 @@ if (PHP_SAPI === 'cli-server') {
 }
 
 $db = 'np03cy4a250002'; // your username
-$user = 'MpucCnvHZ5L8pw';
+$user = 'np03cy4a250002';
 $pass = 'MpucCnvHZ5L8pw'; // from your login email
 
 $charset = 'utf8mb4';

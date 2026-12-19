@@ -1,4 +1,5 @@
 <?php
+require __DIR__ . '/auth_check.php';
 require __DIR__ . '/connect.php';
 require __DIR__ . '/function.php';
 

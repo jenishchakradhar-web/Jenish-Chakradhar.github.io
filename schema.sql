@@ -16,3 +16,10 @@ INSERT INTO courses (CourseTitle, CourseDescription, CourseCategory) VALUES
 ('HTML Basics', 'Learn how to build web pages.', 'Web Development'),
 ('Introduction to CSS', 'Add colors, fonts, and layouts.', 'Web Design'),
 ('Beginner JavaScript', 'Make your pages interactive.', 'Programming');
+
+-- Week 5: user accounts. Passwords are stored as password_hash() hashes.
+CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

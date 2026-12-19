@@ -9,7 +9,7 @@
 <body>
 
   <header>
-    <h1>Messi</h1>
+    <h1>Let's Learn</h1>
     <p>peace is pace.</p>
   </header>
 
@@ -21,6 +21,9 @@
       <li><a href="index.php#tutorials">Tutorials</a></li>
       <li><a href="index.php#resources">Resources</a></li>
       <li><a href="index.php#contact">Contact</a></li>
+      <li><a href="register.php">Register</a></li>
+      <li><a href="login.php">Login</a></li>
+      <li><a href="logout.php">Logout</a></li>
     </ul>
   </nav>
 

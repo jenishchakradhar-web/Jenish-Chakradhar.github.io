@@ -1,4 +1,12 @@
 <?php
+require 'session_config.php';
+
+if (!isset($_SESSION['user_id'])) {
+    header('Location: login.php');
+    exit;
+}
+?>
+<?php
 // Week 4: course cards now come from the database (search, filter, pagination).
 require __DIR__ . '/connect.php';
 require __DIR__ . '/function.php';
@@ -47,8 +55,8 @@ require __DIR__ . '/header.php';
 
   <main>
     <section id="home">
-      <h2>Welcome to Messi's platform</h2>
-      <p>Messi's platform is a platform that teaches everyone everything.</p>
+      <h2>Welcome to Learning platform</h2>
+      <p>Learning platform is a platform that teaches everyone everything.</p>
 
       <figure>
         <img src="download.jpg" alt="Students learning together" width="500">
@@ -120,15 +128,7 @@ require __DIR__ . '/header.php';
         </div>
       <?php endif; ?>
     </section>
-
-    <video width="500" height="300" controls>
-      <source src="tree.mp4" type="video/mp4">
-    </video>
-
     <section id="tutorials">
-      <audio controls>
-        <source src="Redbone-_Come_And_Get_Your_Love_1974.mp3" type="audio/mpeg">
-      </audio>
       <h2>Latest Tutorials</h2>
 
       <article>
